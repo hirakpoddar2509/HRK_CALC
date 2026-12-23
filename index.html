@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>hrk calc — Calculator, Unit & Finance Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { font-family: 'Inter', system-ui, sans-serif; }
+    .calc-key { transition: transform 0.08s ease, background-color 0.12s ease; user-select: none; }
+    .calc-key:active { transform: scale(0.95); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .panel-in { animation: fadeIn 0.18s ease-out forwards; }
+  </style>
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="hrk calc" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toast-msg" class="rounded-xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-4 py-2 text-sm font-medium shadow-lg">Copied</div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+        </div>
+        <span class="font-bold text-base tracking-tight">hrk calc</span>
+      </div>
+
+      <!-- Main Mode Tabs -->
+      <nav class="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800">
+        <button type="button" data-main-tab="calc" class="main-tab px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
+          Calculator
+        </button>
+        <button type="button" data-main-tab="units" class="main-tab px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+          Units
+        </button>
+        <button type="button" data-main-tab="finance" class="main-tab px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+          Finance
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <select id="global-currency" title="Display Currency"
+          class="h-8 px-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none">
+          <option value="₹">₹ INR</option>
+          <option value="$">$ USD</option>
+          <option value="€">€ EUR</option>
+          <option value="£">£ GBP</option>
+        </select>
+        <button id="theme-toggle" type="button" title="Toggle Dark Mode"
+          class="h-8 w-8 rounded-lg flex items-center justify-center border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-5 sm:py-7">
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: STANDARD CALCULATOR                                        -->
+    <!-- ================================================================ -->
+    <section id="tab-calc" class="panel-in">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+        <!-- Calculator Body -->
+        <div class="md:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 space-y-4">
+          <!-- Display -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 px-4 py-4 text-right space-y-1 min-h-[104px] flex flex-col justify-end">
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span id="mem-indicator" class="font-mono font-semibold text-blue-600 dark:text-blue-400 opacity-0">M</span>
+              <span id="calc-expr" class="font-mono truncate max-w-[85%]">&nbsp;</span>
+            </div>
+            <div id="calc-display" class="font-mono text-4xl font-bold tracking-tight text-slate-900 dark:text-white break-all leading-none">0</div>
+          </div>
+
+          <!-- Memory Row -->
+          <div class="grid grid-cols-5 gap-2 text-xs font-semibold font-mono">
+            <button type="button" data-mem="MC" class="calc-key h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">MC</button>
+            <button type="button" data-mem="MR" class="calc-key h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">MR</button>
+            <button type="button" data-mem="M+" class="calc-key h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">M+</button>
+            <button type="button" data-mem="M-" class="calc-key h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">M−</button>
+            <button type="button" data-calc-action="copy" class="calc-key h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">COPY</button>
+          </div>
+
+          <!-- Extra Quick Math Row -->
+          <div class="grid grid-cols-4 gap-2 text-sm font-mono font-medium">
+            <button type="button" data-calc-fn="sqrt" class="calc-key h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">√x</button>
+            <button type="button" data-calc-fn="sq" class="calc-key h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">x²</button>
+            <button type="button" data-calc-fn="inv" class="calc-key h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">1/x</button>
+            <button type="button" data-calc-action="back" class="calc-key h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center">
+              <i data-lucide="delete" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Standard Keypad -->
+          <div class="grid grid-cols-4 gap-2 text-lg font-semibold font-mono">
+            <button type="button" data-calc-action="clear" class="calc-key h-14 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50">AC</button>
+            <button type="button" data-calc-action="sign" class="calc-key h-14 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">±</button>
+            <button type="button" data-calc-action="percent" class="calc-key h-14 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">%</button>
+            <button type="button" data-calc-op="/" class="calc-key h-14 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-2xl">÷</button>
+
+            <button type="button" data-calc-num="7" class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">7</button>
+            <button type="button" data-calc-num="8" class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">8</button>
+            <button type="button" data-calc-num="9" class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">9</button>
+            <button type="button" data-calc-op="*" class="calc-key h-14 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-2xl">×</button>
+
+            <button type="button" data-calc-num="4" class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">4</button>
+            <button type="button" data-calc-num="5" class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">5</button>
+            <button type="button" data-calc-num="6" class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">6</button>
+            <button type="button" data-calc-op="-" class="calc-key h-14 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-2xl">−</button>
+
+            <button type="button" data-calc-num="1" class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">1</button>
+            <button type="button" data-calc-num="2" class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">2</button>
+            <button type="button" data-calc-num="3" class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">3</button>
+            <button type="button" data-calc-op="+" class="calc-key h-14 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-2xl">+</button>
+
+            <button type="button" data-calc-num="0" class="calc-key h-14 col-span-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">0</button>
+            <button type="button" data-calc-num="." class="calc-key h-14 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-100 dark:hover:bg-slate-800">.</button>
+            <button type="button" data-calc-action="equals" class="calc-key h-14 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm text-2xl">=</button>
+          </div>
+          <p class="text-[11px] text-slate-400 text-center">Supports keyboard input: 0–9, + − × ÷, %, Enter, Backspace, Esc</p>
+        </div>
+
+        <!-- History Tape -->
+        <div class="md:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col max-h-[520px]">
+          <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="history" class="w-3.5 h-3.5 text-blue-500"></i>
+              Calculation History
+            </span>
+            <button id="clear-tape-btn" type="button" class="text-[11px] text-rose-500 hover:underline">Clear</button>
+          </div>
+          <div id="calc-tape" class="flex-1 overflow-y-auto p-3 space-y-2 text-right">
+            <div class="text-xs text-slate-400 text-center py-8">Your calculations will appear here.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: UNIT CONVERTER                                             -->
+    <!-- ================================================================ -->
+    <section id="tab-units" class="hidden panel-in space-y-4">
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-5">
+        <!-- Category Pills -->
+        <div id="unit-cat-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- From / Swap / To Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 items-end">
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">From</label>
+            <input id="unit-input" type="number" step="any" value="1"
+              class="w-full h-12 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <select id="unit-from"
+              class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none"></select>
+          </div>
+
+          <button id="unit-swap" type="button" title="Swap units"
+            class="h-10 w-10 mx-auto rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950 transition-colors flex items-center justify-center sm:mb-0">
+            <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          </button>
+
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">To</label>
+            <input id="unit-output" type="text" readonly
+              class="w-full h-12 px-3.5 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 font-mono text-lg font-bold text-blue-700 dark:text-blue-300 focus:outline-none" />
+            <select id="unit-to"
+              class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm focus:outline-none"></select>
+          </div>
+        </div>
+
+        <div id="unit-formula" class="text-xs text-slate-500 dark:text-slate-400 font-mono bg-slate-50 dark:bg-slate-950 rounded-lg px-3 py-2 border border-slate-100 dark:border-slate-800"></div>
+
+        <!-- All Equivalents -->
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">All equivalents</div>
+          <div id="unit-all-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: ALL FINANCE CALCULATORS & CURRENCY CONVERTER               -->
+    <!-- ================================================================ -->
+    <section id="tab-finance" class="hidden panel-in space-y-4">
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-5">
+        <!-- Finance Sub-tabs -->
+        <div id="fin-subtabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button type="button" data-fin="emi" class="fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-blue-600 text-white">Loan / EMI</button>
+          <button type="button" data-fin="compound" class="fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Compound Interest</button>
+          <button type="button" data-fin="simple" class="fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Simple Interest</button>
+          <button type="button" data-fin="sip" class="fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">SIP</button>
+          <button type="button" data-fin="fd" class="fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">FD / Lump Sum</button>
+          <button type="button" data-fin="gst" class="fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">GST / Tax</button>
+          <button type="button" data-fin="discount" class="fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Discount</button>
+          <button type="button" data-fin="roi" class="fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">ROI / CAGR</button>
+          <button type="button" data-fin="fx" class="fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Currency</button>
+        </div>
+
+        <!-- Dynamic Finance Workspace -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <div id="fin-inputs" class="md:col-span-5 space-y-3.5"></div>
+
+          <div class="md:col-span-7 space-y-4">
+            <div id="fin-summary" class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 p-4 space-y-3"></div>
+            <div id="fin-chart-box" class="hidden rounded-xl border border-slate-200/80 dark:border-slate-800 p-4 bg-white dark:bg-slate-950/60">
+              <div class="relative h-60 w-full">
+                <canvas id="fin-chart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // GLOBAL STATE & VERIFIED FX RATES (Dec 22, 2026)
+    // =========================================================================
+    const FX_RATES_TO_INR = {
+      INR: { name: 'Indian Rupee', symbol: '₹', rate: 1 },
+      USD: { name: 'US Dollar', symbol: '$', rate: 92.74925 },
+      EUR: { name: 'Euro', symbol: '€', rate: 99.257 },
+      GBP: { name: 'British Pound', symbol: '£', rate: 118.6866 },
+      AED: { name: 'UAE Dirham', symbol: 'AED ', rate: 25.25456 },
+      SGD: { name: 'Singapore Dollar', symbol: 'S$', rate: 71.3089 },
+      AUD: { name: 'Australian Dollar', symbol: 'A$', rate: 60.3221 },
+      JPY: { name: 'Japanese Yen', symbol: '¥', rate: 0.5738527 },
+    };
+
+    const state = {
+      mainTab: 'calc',
+      currency: '₹',
+      // Standard calculator
+      calcCurrent: '0',
+      calcPrev: null,
+      calcOp: null,
+      calcFresh: false,
+      calcMem: 0,
+      calcTape: [],
+      // Unit converter
+      unitCat: 'length',
+      // Finance
+      finTab: 'emi',
+      finChart: null,
+      customFxRate: '',
+    };
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 1900);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('Copied')).catch(() => fallbackCopy(text));
+      } else fallbackCopy(text);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Copied'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function fmtNum(n, maxDec = 6) {
+      if (typeof n !== 'number' || !Number.isFinite(n)) return 'Error';
+      if (Object.is(n, -0)) n = 0;
+      const abs = Math.abs(n);
+      if (abs !== 0 && (abs >= 1e12 || abs < 1e-7)) return n.toExponential(5).replace(/\.?0+e/, 'e');
+      return Number(n.toFixed(maxDec)).toLocaleString('en-US', { maximumFractionDigits: maxDec });
+    }
+
+    function fmtMoney(n, sym = state.currency) {
+      if (!Number.isFinite(n)) return '—';
+      const loc = sym === '₹' ? 'en-IN' : 'en-US';
+      return sym + n.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // =========================================================================
+    // TAB 1: NORMAL CALCULATOR LOGIC
+    // =========================================================================
+    const OP_SYM = { '/': '÷', '*': '×', '-': '−', '+': '+' };
+
+    function renderCalc() {
+      document.getElementById('calc-display').textContent = state.calcCurrent;
+      const expr = state.calcPrev !== null && state.calcOp ? `${state.calcPrev} ${OP_SYM[state.calcOp]}` : '\u00A0';
+      document.getElementById('calc-expr').textContent = expr;
+      document.getElementById('mem-indicator').classList.toggle('opacity-0', state.calcMem === 0);
+    }
+
+    function renderTape() {
+      const box = document.getElementById('calc-tape');
+      if (!state.calcTape.length) {
+        box.innerHTML = '<div class="text-xs text-slate-400 text-center py-8">Your calculations will appear here.</div>';
+        return;
+      }
+      box.innerHTML = state.calcTape.map(item => `
+        <button type="button" data-tape-val="${item.result}"
+          class="w-full text-right p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors">
+          <div class="text-[11px] font-mono text-slate-400">${item.expr}</div>
+          <div class="text-sm font-mono font-bold text-slate-900 dark:text-white">= ${item.result}</div>
+        </button>
+      `).join('');
+      box.querySelectorAll('[data-tape-val]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.calcCurrent = btn.getAttribute('data-tape-val');
+          state.calcFresh = true;
+          renderCalc();
+        });
+      });
+    }
+
+    function pushTape(expr, result) {
+      state.calcTape.unshift({ expr, result });
+      if (state.calcTape.length > 30) state.calcTape.pop();
+      try { localStorage.setItem('calcsuite_tape', JSON.stringify(state.calcTape)); } catch (e) {}
+      renderTape();
+    }
+
+    function computeBinary(a, b, op) {
+      if (op === '+') return a + b;
+      if (op === '-') return a - b;
+      if (op === '*') return a * b;
+      if (op === '/') return b === 0 ? NaN : a / b;
+      return b;
+    }
+
+    function calcInputNum(d) {
+      if (state.calcFresh || state.calcCurrent === 'Error') {
+        state.calcCurrent = d === '.' ? '0.' : d;
+        state.calcFresh = false;
+      } else if (d === '.') {
+        if (!state.calcCurrent.includes('.')) state.calcCurrent += '.';
+      } else {
+        state.calcCurrent = state.calcCurrent === '0' ? d : state.calcCurrent + d;
+      }
+      renderCalc();
+    }
+
+    function calcInputOp(op) {
+      const cur = parseFloat(state.calcCurrent);
+      if (state.calcPrev !== null && state.calcOp && !state.calcFresh) {
+        const res = computeBinary(state.calcPrev, cur, state.calcOp);
+        state.calcCurrent = Number.isFinite(res) ? String(Number(res.toFixed(10))) : 'Error';
+        state.calcPrev = Number.isFinite(res) ? res : null;
+      } else {
+        state.calcPrev = cur;
+      }
+      state.calcOp = op;
+      state.calcFresh = true;
+      renderCalc();
+    }
+
+    function calcEquals() {
+      if (state.calcPrev === null || !state.calcOp) return;
+      const cur = parseFloat(state.calcCurrent);
+      const expr = `${fmtNum(state.calcPrev, 8)} ${OP_SYM[state.calcOp]} ${fmtNum(cur, 8)}`;
+      const res = computeBinary(state.calcPrev, cur, state.calcOp);
+      const outStr = Number.isFinite(res) ? String(Number(res.toFixed(10))) : 'Error';
+      if (outStr !== 'Error') pushTape(expr, fmtNum(res, 8));
+      state.calcCurrent = outStr;
+      state.calcPrev = null;
+      state.calcOp = null;
+      state.calcFresh = true;
+      renderCalc();
+    }
+
+    function calcAction(act) {
+      if (act === 'clear') {
+        state.calcCurrent = '0'; state.calcPrev = null; state.calcOp = null; state.calcFresh = false;
+      } else if (act === 'back') {
+        if (state.calcFresh || state.calcCurrent.length <= 1 || state.calcCurrent === 'Error') state.calcCurrent = '0';
+        else state.calcCurrent = state.calcCurrent.slice(0, -1);
+      } else if (act === 'sign') {
+        const v = parseFloat(state.calcCurrent);
+        if (Number.isFinite(v) && v !== 0) state.calcCurrent = String(-v);
+      } else if (act === 'percent') {
+        const v = parseFloat(state.calcCurrent);
+        if (Number.isFinite(v)) {
+          state.calcCurrent = String(state.calcPrev !== null ? (state.calcPrev * v) / 100 : v / 100);
+        }
+      } else if (act === 'equals') {
+        calcEquals(); return;
+      } else if (act === 'copy') {
+        copyText(state.calcCurrent); return;
+      }
+      renderCalc();
+    }
+
+    function calcFn(fn) {
+      const v = parseFloat(state.calcCurrent);
+      if (!Number.isFinite(v)) return;
+      let res = v, label = '';
+      if (fn === 'sqrt') { res = Math.sqrt(v); label = `√(${v})`; }
+      else if (fn === 'sq') { res = v * v; label = `(${v})²`; }
+      else if (fn === 'inv') { res = v === 0 ? NaN : 1 / v; label = `1/(${v})`; }
+      if (Number.isFinite(res)) {
+        pushTape(label, fmtNum(res, 8));
+        state.calcCurrent = String(Number(res.toFixed(10)));
+      } else state.calcCurrent = 'Error';
+      state.calcFresh = true;
+      renderCalc();
+    }
+
+    // =========================================================================
+    // TAB 2: UNIT CONVERTER
+    // =========================================================================
+    const UNITS = {
+      length: { label: 'Length', units: { m: ['Meter', 1], km: ['Kilometer', 1000], cm: ['Centimeter', 0.01], mm: ['Millimeter', 0.001], mi: ['Mile', 1609.344], yd: ['Yard', 0.9144], ft: ['Foot', 0.3048], in: ['Inch', 0.0254] }, def: ['km', 'mi'] },
+      mass: { label: 'Weight', units: { kg: ['Kilogram', 1], g: ['Gram', 0.001], mg: ['Milligram', 1e-6], t: ['Metric Ton', 1000], lb: ['Pound', 0.45359237], oz: ['Ounce', 0.028349523125] }, def: ['kg', 'lb'] },
+      temp: { label: 'Temperature', temp: true, units: { C: ['Celsius (°C)'], F: ['Fahrenheit (°F)'], K: ['Kelvin (K)'] }, def: ['C', 'F'] },
+      area: { label: 'Area', units: { sqm: ['Square Meter', 1], sqkm: ['Square Kilometer', 1e6], sqft: ['Square Foot', 0.09290304], sqyd: ['Square Yard', 0.83612736], acre: ['Acre', 4046.8564224], ha: ['Hectare', 10000] }, def: ['acre', 'sqft'] },
+      volume: { label: 'Volume', units: { l: ['Liter', 1], ml: ['Milliliter', 0.001], m3: ['Cubic Meter', 1000], gal: ['US Gallon', 3.785411784], qt: ['Quart', 0.946352946], cup: ['Cup', 0.2365882365], floz: ['Fluid Ounce', 0.0295735296] }, def: ['l', 'gal'] },
+      speed: { label: 'Speed', units: { 'm/s': ['m/s', 1], 'km/h': ['km/h', 1/3.6], mph: ['mph', 0.44704], knot: ['Knot', 0.514444444] }, def: ['km/h', 'mph'] },
+      time: { label: 'Time', units: { s: ['Second', 1], min: ['Minute', 60], h: ['Hour', 3600], d: ['Day', 86400], wk: ['Week', 604800], yr: ['Year (365.25d)', 31557600] }, def: ['h', 'min'] },
+      data: { label: 'Data', units: { B: ['Byte', 1], KB: ['Kilobyte', 1024], MB: ['Megabyte', 1024**2], GB: ['Gigabyte', 1024**3], TB: ['Terabyte', 1024**4] }, def: ['GB', 'MB'] },
+      energy: { label: 'Energy', units: { J: ['Joule', 1], kJ: ['Kilojoule', 1000], cal: ['Calorie', 4.184], kcal: ['Kilocalorie', 4184], kWh: ['Kilowatt-hour', 3.6e6] }, def: ['kWh', 'kJ'] },
+      pressure: { label: 'Pressure', units: { Pa: ['Pascal', 1], kPa: ['Kilopascal', 1000], bar: ['Bar', 1e5], atm: ['Atmosphere', 101325], psi: ['PSI', 6894.75729] }, def: ['atm', 'psi'] },
+    };
+
+    function convertTempVal(v, from, to) {
+      let c = v;
+      if (from === 'F') c = (v - 32) * (5/9);
+      else if (from === 'K') c = v - 273.15;
+      if (to === 'C') return c;
+      if (to === 'F') return c * (9/5) + 32;
+      return c + 273.15;
+    }
+
+    function renderUnitCategory() {
+      const tabsEl = document.getElementById('unit-cat-tabs');
+      tabsEl.innerHTML = Object.entries(UNITS).map(([k, cfg]) => `
+        <button type="button" data-ucat="${k}" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${state.unitCat === k ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${cfg.label}</button>
+      `).join('');
+      tabsEl.querySelectorAll('[data-ucat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.unitCat = btn.getAttribute('data-ucat');
+          renderUnitCategory();
+        });
+      });
+
+      const cfg = UNITS[state.unitCat];
+      const opts = Object.entries(cfg.units).map(([code, meta]) => `<option value="${code}">${meta[0]} (${code})</option>`).join('');
+      const fromEl = document.getElementById('unit-from');
+      const toEl = document.getElementById('unit-to');
+      fromEl.innerHTML = opts; toEl.innerHTML = opts;
+      fromEl.value = cfg.def[0]; toEl.value = cfg.def[1];
+      updateUnitConversion();
+    }
+
+    function updateUnitConversion() {
+      const cfg = UNITS[state.unitCat];
+      const val = parseFloat(document.getElementById('unit-input').value);
+      const from = document.getElementById('unit-from').value;
+      const to = document.getElementById('unit-to').value;
+      if (!Number.isFinite(val)) {
+        document.getElementById('unit-output').value = '—';
+        document.getElementById('unit-formula').textContent = 'Enter a valid number.';
+        document.getElementById('unit-all-grid').innerHTML = '';
+        return;
+      }
+      const res = cfg.temp ? convertTempVal(val, from, to) : (val * cfg.units[from][1]) / cfg.units[to][1];
+      document.getElementById('unit-output').value = fmtNum(res, 6);
+      const oneUnit = cfg.temp ? convertTempVal(1, from, to) : cfg.units[from][1] / cfg.units[to][1];
+      document.getElementById('unit-formula').textContent = cfg.temp
+        ? `${fmtNum(val, 4)} ${from} = ${fmtNum(res, 4)} ${to}`
+        : `1 ${from} = ${fmtNum(oneUnit, 6)} ${to}`;
+
+      document.getElementById('unit-all-grid').innerHTML = Object.entries(cfg.units).map(([code, meta]) => {
+        const cv = cfg.temp ? convertTempVal(val, from, code) : (val * cfg.units[from][1]) / meta[1];
+        return `
+          <div class="rounded-xl p-2.5 border ${code === to ? 'border-blue-300 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/20' : 'border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/50'}">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${meta[0]}</div>
+            <div class="text-sm font-mono font-bold truncate mt-0.5">${fmtNum(cv, 4)} <span class="text-xs font-normal text-slate-400">${code}</span></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TAB 3: ALL FINANCE CALCULATORS
+    // =========================================================================
+    function fieldHtml(id, label, val, step = 'any', extra = '') {
+      return `
+        <div class="space-y-1">
+          <label for="${id}" class="text-xs font-medium text-slate-600 dark:text-slate-400">${label}</label>
+          <input id="${id}" type="number" step="${step}" value="${val}" ${extra}
+            class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>`;
+    }
+
+    function destroyFinChart() {
+      if (state.finChart) { state.finChart.destroy(); state.finChart = null; }
+    }
+
+    function drawFinChart(config) {
+      const box = document.getElementById('fin-chart-box');
+      destroyFinChart();
+      if (!config || typeof Chart === 'undefined') { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden');
+      const ctx = document.getElementById('fin-chart').getContext('2d');
+      state.finChart = new Chart(ctx, config);
+    }
+
+    function renderFinForm() {
+      document.querySelectorAll('.fin-tab').forEach(btn => {
+        const active = btn.getAttribute('data-fin') === state.finTab;
+        btn.className = `fin-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${active ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`;
+      });
+
+      const box = document.getElementById('fin-inputs');
+      const sym = state.currency;
+      if (state.finTab === 'emi') {
+        box.innerHTML = fieldHtml('f-amt', `Loan Amount (${sym})`, 1000000, 1000) + fieldHtml('f-rate', 'Annual Interest Rate (%)', 8.5, 0.1) + fieldHtml('f-yrs', 'Tenure (Years)', 10, 0.5);
+      } else if (state.finTab === 'compound' || state.finTab === 'fd') {
+        box.innerHTML = fieldHtml('f-amt', `Principal / Deposit (${sym})`, 100000, 1000) + fieldHtml('f-rate', 'Annual Interest Rate (%)', 7.5, 0.1) + fieldHtml('f-yrs', 'Time Period (Years)', 5, 0.5) +
+          `<div class="space-y-1"><label class="text-xs font-medium text-slate-600 dark:text-slate-400">Compounding</label>
+          <select id="f-comp" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
+            <option value="1">Yearly</option><option value="2">Half-Yearly</option><option value="4" ${state.finTab === 'fd' ? 'selected' : ''}>Quarterly</option><option value="12">Monthly</option>
+          </select></div>`;
+      } else if (state.finTab === 'simple') {
+        box.innerHTML = fieldHtml('f-amt', `Principal (${sym})`, 50000, 500) + fieldHtml('f-rate', 'Annual Rate (%)', 7, 0.1) + fieldHtml('f-yrs', 'Time (Years)', 3, 0.5);
+      } else if (state.finTab === 'sip') {
+        box.innerHTML = fieldHtml('f-amt', `Monthly Investment (${sym})`, 5000, 500) + fieldHtml('f-rate', 'Expected Annual Return (%)', 12, 0.5) + fieldHtml('f-yrs', 'Time Horizon (Years)', 10, 1);
+      } else if (state.finTab === 'gst') {
+        box.innerHTML = fieldHtml('f-amt', `Amount (${sym})`, 1000, 10) + fieldHtml('f-rate', 'GST / Tax Rate (%)', 18, 0.5) +
+          `<div class="space-y-1"><label class="text-xs font-medium text-slate-600 dark:text-slate-400">Tax Mode</label>
+          <select id="f-gst-mode" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">
+            <option value="excl">Exclusive (Add GST)</option><option value="incl">Inclusive (Extract GST)</option>
+          </select></div>`;
+      } else if (state.finTab === 'discount') {
+        box.innerHTML = fieldHtml('f-amt', `Original Price (${sym})`, 2499, 10) + fieldHtml('f-rate', 'Discount (%)', 20, 1) + fieldHtml('f-tax', 'Extra Tax (%) — Optional', 0, 0.5);
+      } else if (state.finTab === 'roi') {
+        box.innerHTML = fieldHtml('f-buy', `Initial Investment (${sym})`, 100000, 1000) + fieldHtml('f-sell', `Final Value (${sym})`, 165000, 1000) + fieldHtml('f-yrs', 'Holding Period (Years)', 3, 0.5);
+      } else if (state.finTab === 'fx') {
+        const opts = Object.entries(FX_RATES_TO_INR).map(([c, m]) => `<option value="${c}">${c} — ${m.name}</option>`).join('');
+        box.innerHTML = fieldHtml('f-amt', 'Amount', 100, 1) +
+          `<div class="space-y-1"><label class="text-xs font-medium text-slate-600 dark:text-slate-400">From Currency</label><select id="f-fx-from" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">${opts}</select></div>` +
+          `<div class="space-y-1"><label class="text-xs font-medium text-slate-600 dark:text-slate-400">To Currency</label><select id="f-fx-to" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm">${opts}</select></div>` +
+          `<div class="space-y-1"><label class="text-xs font-medium text-slate-600 dark:text-slate-400">Custom Rate Override (optional)</label><input id="f-fx-custom" type="number" step="any" placeholder="Leave blank for reference rate" value="${state.customFxRate}" class="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-xs" /></div>`;
+        document.getElementById('f-fx-from').value = 'USD';
+        document.getElementById('f-fx-to').value = 'INR';
+      }
+
+      box.querySelectorAll('input, select').forEach(el => el.addEventListener('input', computeFinance));
+      computeFinance();
+    }
+
+    function summaryHtml(title, bigVal, rows) {
+      return `
+        <div>
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">${title}</div>
+          <div class="text-3xl font-mono font-bold text-slate-900 dark:text-white mt-0.5">${bigVal}</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+          ${rows.map(r => `<div><div class="text-[11px] text-slate-400">${r[0]}</div><div class="text-sm font-mono font-bold">${r[1]}</div></div>`).join('')}
+        </div>`;
+    }
+
+    function computeFinance() {
+      const sym = state.currency;
+      const sumEl = document.getElementById('fin-summary');
+      const g = id => parseFloat(document.getElementById(id)?.value) || 0;
+      const isDark = document.documentElement.classList.contains('dark');
+      const txtCol = isDark ? '#94a3b8' : '#64748b';
+
+      if (state.finTab === 'emi') {
+        const P = g('f-amt'), rate = g('f-rate'), yrs = Math.max(0.1, g('f-yrs'));
+        const n = Math.max(1, Math.round(yrs * 12)), r = rate / 12 / 100;
+        const emi = r === 0 ? P / n : (P * r * (1 + r) ** n) / ((1 + r) ** n - 1);
+        const total = emi * n, interest = total - P;
+        sumEl.innerHTML = summaryHtml('Monthly EMI', fmtMoney(emi, sym), [
+          ['Principal', fmtMoney(P, sym)], ['Total Interest', fmtMoney(interest, sym)],
+          ['Total Payment', fmtMoney(total, sym)], ['Months', String(n)],
+        ]);
+        drawFinChart({
+          type: 'doughnut',
+          data: { labels: ['Principal', 'Total Interest'], datasets: [{ data: [Math.round(P), Math.round(interest)], backgroundColor: ['#2563eb', '#f59e0b'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: txtCol } } } }
+        });
+      } else if (state.finTab === 'compound' || state.finTab === 'fd') {
+        const P = g('f-amt'), rate = g('f-rate'), t = Math.max(0, g('f-yrs')), nC = parseInt(document.getElementById('f-comp')?.value || '1', 10);
+        const A = P * Math.pow(1 + rate / (100 * nC), nC * t), ci = A - P;
+        sumEl.innerHTML = summaryHtml('Maturity Amount', fmtMoney(A, sym), [
+          ['Principal', fmtMoney(P, sym)], ['Interest Earned', fmtMoney(ci, sym)],
+          ['Total Growth', P > 0 ? `+${fmtNum((ci / P) * 100, 1)}%` : '0%'], ['Compounding', `${nC}× / yr`],
+        ]);
+        const labels = [], vals = [];
+        for (let y = 0; y <= Math.ceil(t); y++) { const yr = Math.min(y, t); labels.push(`Yr ${yr}`); vals.push(Math.round(P * Math.pow(1 + rate / (100 * nC), nC * yr))); }
+        drawFinChart({
+          type: 'line',
+          data: { labels, datasets: [{ label: 'Total Value', data: vals, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.3 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: txtCol } } }, scales: { x: { ticks: { color: txtCol } }, y: { ticks: { color: txtCol } } } }
+        });
+      } else if (state.finTab === 'simple') {
+        const P = g('f-amt'), R = g('f-rate'), T = g('f-yrs');
+        const si = (P * R * T) / 100;
+        sumEl.innerHTML = summaryHtml('Simple Interest', fmtMoney(si, sym), [
+          ['Principal', fmtMoney(P, sym)], ['Total Payable', fmtMoney(P + si, sym)],
+          ['Yearly Interest', fmtMoney(T > 0 ? si / T : 0, sym)], ['Monthly Interest', fmtMoney(T > 0 ? si / (T * 12) : 0, sym)],
+        ]);
+        drawFinChart(null);
+      } else if (state.finTab === 'sip') {
+        const pmt = g('f-amt'), rate = g('f-rate'), yrs = Math.max(0.1, g('f-yrs'));
+        const n = Math.max(1, Math.round(yrs * 12)), i = rate / 12 / 100;
+        const fv = i === 0 ? pmt * n : pmt * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
+        const inv = pmt * n, gain = fv - inv;
+        sumEl.innerHTML = summaryHtml('Estimated Future Value', fmtMoney(fv, sym), [
+          ['Total Invested', fmtMoney(inv, sym)], ['Est. Returns', fmtMoney(gain, sym)],
+          ['Wealth Multiple', inv > 0 ? `${fmtNum(fv / inv, 2)}×` : '—'], ['Installments', `${n} mo`],
+        ]);
+        drawFinChart({
+          type: 'doughnut',
+          data: { labels: ['Invested', 'Est. Returns'], datasets: [{ data: [Math.round(inv), Math.round(Math.max(0, gain))], backgroundColor: ['#64748b', '#2563eb'], borderWidth: 0 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: txtCol } } } }
+        });
+      } else if (state.finTab === 'gst') {
+        const amt = g('f-amt'), r = g('f-rate'), mode = document.getElementById('f-gst-mode')?.value || 'excl';
+        const base = mode === 'excl' ? amt : amt / (1 + r / 100);
+        const tax = mode === 'excl' ? (amt * r) / 100 : amt - base;
+        const total = base + tax;
+        sumEl.innerHTML = summaryHtml(mode === 'excl' ? 'Total incl. GST' : 'Base excl. GST', fmtMoney(mode === 'excl' ? total : base, sym), [
+          ['Net Amount', fmtMoney(base, sym)], ['Total GST', fmtMoney(tax, sym)],
+          ['CGST (half)', fmtMoney(tax / 2, sym)], ['SGST (half)', fmtMoney(tax / 2, sym)],
+        ]);
+        drawFinChart(null);
+      } else if (state.finTab === 'discount') {
+        const price = g('f-amt'), disc = g('f-rate'), tax = g('f-tax');
+        const saved = (price * disc) / 100, sub = price - saved, taxAmt = (sub * tax) / 100, finalP = sub + taxAmt;
+        sumEl.innerHTML = summaryHtml('Final Price', fmtMoney(finalP, sym), [
+          ['Original Price', fmtMoney(price, sym)], ['You Save', fmtMoney(saved, sym)],
+          ['After Discount', fmtMoney(sub, sym)], ['Tax Added', fmtMoney(taxAmt, sym)],
+        ]);
+        drawFinChart(null);
+      } else if (state.finTab === 'roi') {
+        const buy = g('f-buy'), sell = g('f-sell'), yrs = Math.max(0.01, g('f-yrs'));
+        const profit = sell - buy, roi = buy > 0 ? (profit / buy) * 100 : 0;
+        const cagr = buy > 0 && sell > 0 ? (Math.pow(sell / buy, 1 / yrs) - 1) * 100 : 0;
+        sumEl.innerHTML = summaryHtml('Total ROI', `${roi >= 0 ? '+' : ''}${fmtNum(roi, 2)}%`, [
+          ['Net Profit / Loss', fmtMoney(profit, sym)], ['Annualized CAGR', `${cagr >= 0 ? '+' : ''}${fmtNum(cagr, 2)}%`],
+          ['Invested', fmtMoney(buy, sym)], ['Final Value', fmtMoney(sell, sym)],
+        ]);
+        drawFinChart(null);
+      } else if (state.finTab === 'fx') {
+        const amt = g('f-amt'), from = document.getElementById('f-fx-from')?.value || 'USD', to = document.getElementById('f-fx-to')?.value || 'INR';
+        const customRaw = document.getElementById('f-fx-custom')?.value || '';
+        state.customFxRate = customRaw;
+        const refRate = FX_RATES_TO_INR[from].rate / FX_RATES_TO_INR[to].rate;
+        const activeRate = customRaw !== '' && parseFloat(customRaw) > 0 ? parseFloat(customRaw) : refRate;
+        const out = amt * activeRate;
+        sumEl.innerHTML = summaryHtml(`${amt} ${from} =`, `${FX_RATES_TO_INR[to].symbol}${fmtNum(out, 2)} ${to}`, [
+          ['Exchange Rate', `1 ${from} = ${fmtNum(activeRate, 4)} ${to}`],
+          ['Inverse Rate', `1 ${to} = ${fmtNum(1 / activeRate, 4)} ${from}`],
+          ['Rate Source', customRaw ? 'Custom override' : 'Ref. Dec 22, 2026'],
+          ['Note', 'Market rates fluctuate'],
+        ]);
+        drawFinChart(null);
+      }
+    }
+
+    // =========================================================================
+    // INIT & NAVIGATION
+    // =========================================================================
+    function switchMainTab(tab) {
+      state.mainTab = tab;
+      ['calc', 'units', 'finance'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.getAttribute('data-main-tab') === tab;
+        btn.className = `main-tab px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${active ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`;
+      });
+      if (tab === 'finance') computeFinance();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (localStorage.getItem('calcsuite_theme') === 'dark') document.documentElement.classList.add('dark');
+        const savedTape = localStorage.getItem('calcsuite_tape');
+        if (savedTape) state.calcTape = JSON.parse(savedTape);
+      } catch (e) {}
+
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      renderCalc(); renderTape(); renderUnitCategory(); renderFinForm();
+
+      // Main tab switching
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchMainTab(btn.getAttribute('data-main-tab')));
+      });
+
+      // Theme & currency
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('calcsuite_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+        if (state.mainTab === 'finance') computeFinance();
+      });
+      document.getElementById('global-currency').addEventListener('change', e => {
+        state.currency = e.target.value;
+        if (state.mainTab === 'finance') renderFinForm();
+      });
+
+      // Calculator buttons
+      document.querySelectorAll('[data-calc-num]').forEach(b => b.addEventListener('click', () => calcInputNum(b.getAttribute('data-calc-num'))));
+      document.querySelectorAll('[data-calc-op]').forEach(b => b.addEventListener('click', () => calcInputOp(b.getAttribute('data-calc-op'))));
+      document.querySelectorAll('[data-calc-action]').forEach(b => b.addEventListener('click', () => calcAction(b.getAttribute('data-calc-action'))));
+      document.querySelectorAll('[data-calc-fn]').forEach(b => b.addEventListener('click', () => calcFn(b.getAttribute('data-calc-fn'))));
+      document.querySelectorAll('[data-mem]').forEach(b => b.addEventListener('click', () => {
+        const m = b.getAttribute('data-mem'), v = parseFloat(state.calcCurrent) || 0;
+        if (m === 'MC') state.calcMem = 0;
+        else if (m === 'MR') { state.calcCurrent = String(state.calcMem); state.calcFresh = true; }
+        else if (m === 'M+') state.calcMem += v;
+        else if (m === 'M-') state.calcMem -= v;
+        renderCalc();
+      }));
+      document.getElementById('clear-tape-btn').addEventListener('click', () => {
+        state.calcTape = [];
+        try { localStorage.removeItem('calcsuite_tape'); } catch (e) {}
+        renderTape();
+      });
+
+      // Keyboard support when on Calculator tab
+      document.addEventListener('keydown', e => {
+        if (state.mainTab !== 'calc' || ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (/[0-9.]/.test(e.key)) calcInputNum(e.key);
+        else if (['+', '-', '*', '/'].includes(e.key)) calcInputOp(e.key);
+        else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calcEquals(); }
+        else if (e.key === 'Backspace') calcAction('back');
+        else if (e.key === 'Escape') calcAction('clear');
+        else if (e.key === '%') calcAction('percent');
+      });
+
+      // Unit converter events
+      document.getElementById('unit-input').addEventListener('input', updateUnitConversion);
+      document.getElementById('unit-from').addEventListener('change', updateUnitConversion);
+      document.getElementById('unit-to').addEventListener('change', updateUnitConversion);
+      document.getElementById('unit-swap').addEventListener('click', () => {
+        const f = document.getElementById('unit-from'), t = document.getElementById('unit-to');
+        const tmp = f.value; f.value = t.value; t.value = tmp;
+        updateUnitConversion();
+      });
+
+      // Finance sub-tabs
+      document.querySelectorAll('.fin-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.finTab = btn.getAttribute('data-fin');
+          renderFinForm();
+        });
+      });
+    });
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
